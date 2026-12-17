@@ -66,7 +66,7 @@ def cmd_prepare(args):
 def cmd_train(args):
     from chess_style_ai.training import train
 
-    train.run(args.models)
+    train.run(args.models, all_games=args.all_games)
 
 
 def cmd_predict(args):
@@ -110,6 +110,13 @@ def main():
         nargs="+",
         choices=["random_forest", "xgboost", "svm"],
         default=["random_forest", "xgboost", "svm"],
+    )
+    p.add_argument(
+        "--all-games",
+        nargs="+",
+        default=[],
+        metavar="PLAYER",
+        help="also train the SAVED model on these players' test games (evaluation is unaffected)",
     )
     p.set_defaults(func=cmd_train)
     p = sub.add_parser("predict", help="who played this PGN? (each side separately)")

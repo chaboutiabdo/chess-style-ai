@@ -10,6 +10,8 @@ Runs, in order, on the chronological split (test = each player's newest 20%):
   3. Importance        : permutation importance (drop in macro-F1 when one
                          feature is shuffled) on the test set.
   4. Saves the best model to output/models/best_model.joblib (+ web/model.json for the website).
+     With all_games=[players], that saved model is refit with those players' TEST games added
+     (e.g. a player with few games). The evaluation above is unchanged: it never sees them.
 
 Outputs: output/reports/  model_comparison.csv, ablation.csv, importance.csv,
          per_player_<model>.csv, confusion_<model>.png, report.md
@@ -107,7 +109,7 @@ def md_table(df, floats=3):
     return "\n".join(lines)
 
 
-def run(model_names=None, out_dir=config.OUTPUT_DIR):
+def run(model_names=None, out_dir=config.OUTPUT_DIR, all_games=()):
     model_names = model_names or list(M.MODELS)
     rep = out_dir / "reports"
     rep.mkdir(parents=True, exist_ok=True)
@@ -214,13 +216,21 @@ def run(model_names=None, out_dir=config.OUTPUT_DIR):
     )
 
     # 4. save the best model with everything needed to use it later -------------
+    final, final_model = data, fitted[best][0]
+    if all_games:
+        unknown = set(all_games) - set(classes)
+        assert not unknown, f"unknown players: {unknown}"
+        moved = [{**r, "split": "train"} if r["player"] in all_games else r for r in rows]
+        final = matrices(moved, STYLE)
+        final_model = M.fit_model(M.MODELS[best](), final["X_train"], final["y_train"], final["w_train"])
+        print(f"saved model refit with all games of {', '.join(all_games)}: train={len(final['y_train'])}")
     bundle = {
-        "model": fitted[best][0],
+        "model": final_model,
         "model_name": best,
         "classes": classes,
-        "features": data["features"],
-        "prepare_meta": data["meta"],
-        "profiles": profiles(data),
+        "features": final["features"],
+        "prepare_meta": {**final["meta"], "all_games": list(all_games)},
+        "profiles": profiles(final),
         "importance": dict(zip(importance.feature, importance.importance, strict=False)),
     }
     joblib.dump(bundle, out_dir / "models" / "best_model.joblib")
@@ -284,6 +294,15 @@ def run(model_names=None, out_dir=config.OUTPUT_DIR):
         md_table(importance.head(20)[["feature", "group", "importance", "std"]], 4),
         "",
     ]
+    if all_games:
+        report += [
+            "## 6. Saved model",
+            "",
+            "The saved model (used by `predict` and the website) was refit with ALL games of "
+            f"{', '.join(all_games)}, including their test games. "
+            "The scores above come from the model that never saw those games.",
+            "",
+        ]
     (rep / "report.md").write_text("\n".join(report), encoding="utf-8")
     print(f"report -> {rep / 'report.md'}")
     return comparison, ablation, importance
