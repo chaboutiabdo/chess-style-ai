@@ -1,0 +1,42 @@
+# Publishes the website to GitHub Pages. The page runs the Python package in the browser (Pyodide),
+# so the site is: index.html + the package's .py files + model.json + a python-chess wheel.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build site
+        run: |
+          mkdir _site
+          cp chess_style_ai/web/index.html _site/
+          find chess_style_ai -name '*.py' | sort > _site/files.txt
+          rsync -a --include='*/' --include='*.py' --include='model.json' --exclude='*' chess_style_ai _site/
+          pip wheel chess==1.11.2 --no-deps -w _site/
+          ls -la _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

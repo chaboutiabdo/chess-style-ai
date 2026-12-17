@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.ruff_cache/
+
+# Data and generated files (raw games belong to the players; regenerate with the CLI)
+chess-games/
+output/
+*.joblib
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+docs
+Thumbs.db

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chess-style-ai"
+version = "0.1.0"
+description = "Recognise chess players by their playing style: engine-free features from PGN games + classic ML."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "chess>=1.11",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "xgboost>=2.0",
+    "matplotlib>=3.8",
+]
+keywords = ["chess", "machine-learning", "stylometry", "pgn", "classification"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment :: Board Games",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.scripts]
+chess-style-ai = "chess_style_ai.main:main"
+
+[tool.setuptools.packages.find]
+include = ["chess_style_ai*"]
+
+[tool.setuptools.package-data]
+chess_style_ai = ["web/index.html"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
