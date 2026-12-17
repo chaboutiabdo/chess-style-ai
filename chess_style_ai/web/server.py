@@ -1,7 +1,7 @@
 """Local website: paste a chess.com game link (or a PGN) -> who played each side.
 
 Run: python -m chess_style_ai.main serve   then open http://127.0.0.1:8000
-Standard library only (http.server). The model is loaded once at start-up.
+Standard library only (http.server). Uses web/model.json, exactly like the online version.
 """
 
 import json
@@ -10,8 +10,9 @@ import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from chess_style_ai.prediction.predict_game import load_model, predict_pgn
+from chess_style_ai.prediction.predict_game import predict_pgn
 from chess_style_ai.preprocessing.download_chesscom import game_pgn
+from chess_style_ai.web import engine
 
 PAGE = Path(__file__).with_name("index.html")
 MAX_BODY = 1_000_000  # bytes; a PGN of one game is a few kB
@@ -43,7 +44,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             self._send(200, PAGE.read_bytes(), "text/html")
         elif self.path == "/api/players":
-            self._send(200, {"players": list(self.bundle["classes"])})
+            meta = self.bundle["prepare_meta"]
+            self._send(200, {"players": self.bundle["classes"], "train_games": meta.get("train_games", {})})
         else:
             self._send(404, {"error": "not found"})
 
@@ -66,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(host="127.0.0.1", port=8000):
-    Handler.bundle = load_model()
+    Handler.bundle = engine.load()  # web/model.json: same answers as the XGBoost model, same as online
     print(f"Model loaded ({len(Handler.bundle['classes'])} players). Open http://{host}:{port}")
     # ponytail: single-threaded server, one request at a time; fine for a local tool
     HTTPServer((host, port), Handler).serve_forever()

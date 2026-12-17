@@ -148,6 +148,7 @@ def prepare(rows, groups=None, cap=config.MAX_PER_PLAYER, top=config.TOP_CATEGOR
         "normalize": normalize,
         **enc,
         "class_weights": weights,
+        "train_games": dict(Counter(r["player"] for r in train)),  # after the cap; shown on the website
         "max_per_player": cap,
         "test_fraction": config.TEST_FRACTION,
     }

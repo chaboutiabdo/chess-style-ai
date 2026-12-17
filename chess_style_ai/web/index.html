@@ -4,202 +4,213 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chess Style Fingerprint</title>
+<meta name="description" content="Paste a chess.com game and a machine-learning model guesses which known player played each side, from their playing style.">
 <style>
   :root {
     color-scheme: light;
-    --surface-0: #f3f1ec;
+    --surface-0: #f3f7f5;
     --surface-1: #ffffff;
-    --surface-2: #f7f6f2;
-    --border: #e3e0d8;
-    --track: #ecebe5;
-    --text-primary: #191919;
-    --text-secondary: #666666;
-    --series-1: #257de0;
-    --accent-ink: #1d5fae;
-    --accent-soft: rgba(37, 125, 224, .10);
-    --square: rgba(0, 0, 0, .035);
-    --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .06);
+    --surface-2: #eef4f1;
+    --border: #dce6e1;
+    --grid: #e3ebe7;
+    --track: #e6eeea;
+    --text-primary: #13201c;
+    --text-secondary: #5a6a64;
+    --series-1: #00a383;          /* the one data colour (validated: light surface) */
+    --accent-ink: #00785f;
+    --accent-soft: rgba(0, 163, 131, .10);
+    --coral: #ff7a59;              /* decoration only, never data */
+    --coral-soft: rgba(255, 122, 89, .12);
+    --btn: linear-gradient(135deg, #2ad4a8, #00b894);
+    --btn-ink: #03271f;
+    --shadow: 0 1px 2px rgba(16, 40, 32, .05), 0 10px 30px rgba(16, 40, 32, .07);
     --error-bg: #fdecea;
     --error-ink: #9b1c1c;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
-      --surface-0: #0f1012;
-      --surface-1: #18191c;
-      --surface-2: #1f2024;
-      --border: #2b2d31;
-      --track: #26282c;
-      --text-primary: #efefef;
-      --text-secondary: #9c9c9c;
-      --series-1: #338ced;
-      --accent-ink: #7fb6f5;
-      --accent-soft: rgba(51, 140, 237, .14);
-      --square: rgba(255, 255, 255, .025);
-      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .35);
+      --surface-0: #0b100f;
+      --surface-1: #131a18;
+      --surface-2: #18211f;
+      --border: #24302c;
+      --grid: #1f2a27;
+      --track: #1d2724;
+      --text-primary: #e9f2ee;
+      --text-secondary: #91a39c;
+      --series-1: #00b894;        /* validated: dark surface */
+      --accent-ink: #4fd8b4;
+      --accent-soft: rgba(0, 184, 148, .14);
+      --coral: #ff8a6b;
+      --coral-soft: rgba(255, 138, 107, .13);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 14px 36px rgba(0, 0, 0, .4);
       --error-bg: #3a1717;
       --error-ink: #f3b4b4;
     }
   }
   * { box-sizing: border-box; }
-  html { scroll-padding-top: 16px; }
   body {
-    margin: 0; background: var(--surface-0); color: var(--text-primary);
-    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0; color: var(--text-primary);
+    background:  /* soft colour glows behind the title */
+      radial-gradient(560px 340px at 28% -60px, var(--accent-soft), transparent 70%) no-repeat,
+      radial-gradient(480px 300px at 74% -80px, var(--coral-soft), transparent 70%) no-repeat,
+      var(--surface-0);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
   a { color: inherit; }
-  main { max-width: 1000px; margin: 0 auto; padding: 0 20px 72px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 20px 72px; }
 
   /* ---------- hero ---------- */
-  .hero { position: relative; padding: 56px 0 28px; text-align: center; }
-  .hero::before {  /* faint chessboard that fades out */
-    content: ""; position: absolute; inset: 0 -40vw; z-index: -1;
-    background: repeating-conic-gradient(var(--square) 0 25%, transparent 0 50%) 0 0 / 56px 56px;
-    mask-image: linear-gradient(to bottom, #000 0%, transparent 95%);
-  }
+  .hero { padding: 64px 0 30px; text-align: center; }
   .logo {
-    width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 16px; display: grid; place-items: center;
-    font-size: 34px; line-height: 1; color: #fff; background: var(--series-1); box-shadow: var(--shadow);
+    width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 20px; display: grid; place-items: center;
+    font-size: 36px; line-height: 1; color: #fff; box-shadow: var(--shadow);
+    background: linear-gradient(140deg, #2ad4a8 0%, #00a383 55%, #ff7a59 140%);
   }
-  .hero h1 { font-size: clamp(30px, 5vw, 44px); margin: 0; letter-spacing: -0.03em; line-height: 1.1; }
-  .hero h1 span { color: var(--series-1); }
-  .hero p { margin: 10px auto 0; max-width: 560px; color: var(--text-secondary); font-size: 16px; }
+  .hero h1 { font-size: clamp(32px, 5.4vw, 50px); margin: 0; letter-spacing: -0.035em; line-height: 1.05; font-weight: 800; }
+  .hero h1 span {
+    background: linear-gradient(90deg, var(--series-1), #2ad4a8 45%, var(--coral));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { margin: 12px auto 0; max-width: 580px; color: var(--text-secondary); font-size: 16.5px; }
 
   /* ---------- cards ---------- */
   .card {
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px;
-    padding: 24px; margin-top: 20px; box-shadow: var(--shadow);
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 22px;
+    padding: 26px; margin-top: 22px; box-shadow: var(--shadow);
   }
-  label, .eyebrow { font-weight: 600; display: block; margin-bottom: 10px; font-size: 13px;
-    letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
+  label, .eyebrow {
+    font-weight: 700; display: block; margin-bottom: 10px; font-size: 12px;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary);
+  }
   .row { display: flex; gap: 10px; align-items: stretch; }
+  textarea, .user {
+    color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border);
+    transition: border-color .15s, box-shadow .15s;
+  }
   textarea {
-    flex: 1; min-height: 52px; max-height: 260px; resize: vertical; padding: 14px 16px;
-    font: 14.5px/1.4 ui-monospace, Consolas, monospace; color: var(--text-primary);
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    flex: 1; min-height: 56px; max-height: 260px; resize: vertical; padding: 16px 18px; border-radius: 14px;
+    font: 14.5px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace;
   }
-  textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  .user { width: 100%; margin-top: 10px; padding: 11px 16px; border-radius: 12px; font: 14px system-ui, sans-serif; }
+  textarea:focus, .user:focus { outline: none; border-color: var(--series-1); box-shadow: 0 0 0 4px var(--accent-soft); }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
   button {
-    padding: 0 26px; border: 0; border-radius: 12px; background: var(--series-1); color: #fff;
-    font: 600 15.5px system-ui, sans-serif; cursor: pointer; white-space: nowrap;
-    transition: transform .12s, filter .12s;
+    padding: 0 28px; border: 0; border-radius: 14px; background: var(--btn); color: var(--btn-ink);
+    font: 700 15.5px system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0, 184, 148, .28); transition: transform .12s, box-shadow .12s, filter .12s;
   }
-  button:hover { filter: brightness(1.08); }
+  button:hover { filter: brightness(1.05); box-shadow: 0 8px 22px rgba(0, 184, 148, .36); }
   button:active { transform: translateY(1px); }
-  button:disabled { opacity: .65; cursor: progress; }
-  .user {
-    width: 100%; margin-top: 10px; padding: 10px 14px; font: 14px system-ui, sans-serif; color: var(--text-primary);
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-  }
-  .user:focus { outline: 2px solid var(--series-1); outline-offset: 1px; }
+  button:disabled { opacity: .7; cursor: progress; }
   .hint { color: var(--text-secondary); font-size: 13px; margin: 10px 0 0; }
 
   .known { margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--border); }
   .players { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip {
-    display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
-    font-size: 13.5px; padding: 4px 11px 4px 4px; border-radius: 99px;
-    border: 1px solid var(--border); background: var(--surface-2); transition: border-color .15s, background .15s;
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    font-size: 13.5px; padding: 4px 12px 4px 4px; border-radius: 99px;
+    border: 1px solid var(--border); background: var(--surface-2); transition: border-color .15s, background .15s, transform .15s;
   }
-  .chip:hover { border-color: var(--series-1); background: var(--accent-soft); }
+  .chip:hover { border-color: var(--series-1); background: var(--accent-soft); transform: translateY(-1px); }
+  .chip small { color: var(--text-secondary); font-size: 12px; }
   .chip .arrow { color: var(--text-secondary); font-size: 11px; }
   .avatar {
-    width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none;
-    font-size: 11.5px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft);
+    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    font-size: 12px; font-weight: 800; color: var(--accent-ink); background: var(--accent-soft);
   }
 
   /* ---------- results ---------- */
   #out { scroll-margin-top: 16px; }
-  .status { text-align: center; color: var(--text-secondary); margin-top: 28px; }
-  .error {
-    background: var(--error-bg); color: var(--error-ink); border-radius: 12px;
-    padding: 14px 16px; margin-top: 20px;
-  }
+  .status { text-align: center; color: var(--text-secondary); margin-top: 30px; }
+  .error { background: var(--error-bg); color: var(--error-ink); border-radius: 14px; padding: 14px 16px; margin-top: 22px; }
   .game-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; justify-content: space-between; }
-  .game-head h2 { margin: 0; font-size: 18px; }
+  .game-head h2 { margin: 0; font-size: 19px; letter-spacing: -0.01em; }
   .meta { color: var(--text-secondary); font-size: 13.5px; }
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 18px; }
-  @media (max-width: 760px) {
-    .sides { grid-template-columns: 1fr; }
-    .row { flex-direction: column; }
-    button { padding: 14px; }
+
+  .side {
+    display: grid; grid-template-columns: minmax(250px, 320px) 1fr; margin-top: 18px;
+    border: 1px solid var(--border); border-radius: 18px; overflow: hidden;
   }
-  .side { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface-1); }
-  .verdict { padding: 20px 20px 18px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
-  .side-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;
-    letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
+  @media (max-width: 800px) {
+    .side { grid-template-columns: 1fr; }
+    .row { flex-direction: column; }
+    button { padding: 15px; }
+    .card { padding: 18px; border-radius: 18px; }
+    .verdict, .others { padding: 18px; }
+  }
+  .verdict { padding: 22px; background: var(--surface-2); border-right: 1px solid var(--border); }
+  @media (max-width: 800px) { .verdict { border-right: 0; border-bottom: 1px solid var(--border); } }
+  .side-label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
   .piece { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid var(--text-secondary); }
   .piece.white { background: #fff; } .piece.black { background: #1b1b1b; }
-  .think { margin: 14px 0 2px; color: var(--text-secondary); font-size: 14.5px; }
-  .winner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .winner .avatar { width: 46px; height: 46px; font-size: 19px; }
-  .winner a { font-size: 28px; font-weight: 750; letter-spacing: -0.02em; text-decoration: none; word-break: break-all; }
+  .think { margin: 16px 0 8px; color: var(--text-secondary); font-size: 14.5px; }
+  .winner { display: flex; align-items: center; gap: 12px; }
+  .winner .avatar { width: 48px; height: 48px; font-size: 20px; }
+  .winner a { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; overflow-wrap: anywhere; line-height: 1.15; }
   .winner a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-  .big-pct { margin-left: auto; text-align: right; line-height: 1.1; }
-  .big-pct b { display: block; font-size: 30px; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
-  .big-pct span { font-size: 12.5px; color: var(--text-secondary); }
-  .meter { height: 8px; border-radius: 99px; background: var(--track); margin-top: 14px; overflow: hidden; }
-  .meter div { height: 100%; width: 0; border-radius: 99px; background: var(--series-1);
-    transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+  .big-pct { margin-top: 14px; display: flex; align-items: baseline; gap: 10px; }
+  .big-pct b { font-size: 40px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-ink); letter-spacing: -0.02em; }
+  .big-pct span { font-size: 13px; color: var(--text-secondary); }
+  .meter { height: 8px; border-radius: 99px; background: var(--track); margin-top: 12px; overflow: hidden; }
+  .meter div { height: 100%; width: 0; border-radius: 99px; background: var(--series-1); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
   .facts { margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
-  .tag {
-    display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; margin-top: 10px; border-radius: 6px;
-    color: var(--accent-ink); background: var(--accent-soft);
-  }
-
-  .others { padding: 16px 20px 6px; }
-  .others .eyebrow { margin-bottom: 8px; font-size: 12px; }
-  .bars { display: grid; gap: 1px; }
-  .bar-row {
-    display: grid; grid-template-columns: 132px 1fr 48px; align-items: center; gap: 10px;
-    padding: 4px 6px; margin: 0 -6px; border-radius: 6px; text-decoration: none;
-  }
-  .bar-row:hover { background: var(--surface-2); }
-  .bar-row .name { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .track { height: 12px; background: var(--track); border-radius: 0 4px 4px 0; }
-  .fill {
-    height: 100%; width: 0; min-width: 2px; background: var(--series-1); border-radius: 0 4px 4px 0;
-    transition: width .7s cubic-bezier(.2, .8, .2, 1);
-  }
-  .pct { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
-
-  .why { padding: 6px 20px 20px; }
-  .why .eyebrow { font-size: 12px; margin: 10px 0 6px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; margin-top: 10px; border-radius: 7px;
+    color: var(--accent-ink); background: var(--accent-soft); }
+  .why .eyebrow { margin: 18px 0 6px; }
   .reasons { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--text-secondary); }
-  .reasons li { margin: 3px 0; }
+  .reasons li { margin: 4px 0; }
   p.reasons { padding-left: 0; }
 
-  .disclaimer {
-    display: flex; gap: 12px; margin-top: 20px; padding: 14px 16px; border-radius: 12px;
-    background: var(--accent-soft); font-size: 14px;
-  }
-  .disclaimer .icon {
-    flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
-    font: 700 13px/1 Georgia, serif; color: #fff; background: var(--series-1); margin-top: 1px;
-  }
-  .disclaimer p { margin: 0; }
+  /* vertical bar chart of the other players */
+  .others { padding: 22px 22px 16px; min-width: 0; overflow-x: auto; }  /* phones: the chart scrolls sideways */
+  .chart { display: grid; grid-template-columns: 34px 1fr; padding-top: 26px; min-width: 540px; }
+  .y-axis { position: relative; height: 230px; }
+  .y-axis span { position: absolute; right: 8px; transform: translateY(50%); font-size: 11px; color: var(--text-secondary);
+    font-variant-numeric: tabular-nums; }
+  .plot { position: relative; min-width: 0; }
+  .gridline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
+  .gridline.base { border-top-color: var(--text-secondary); opacity: .5; }
+  .cols { position: relative; display: flex; height: 230px; align-items: flex-end; }
+  .col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; justify-content: center;
+    align-items: flex-end; text-decoration: none; border-radius: 8px 8px 0 0; }
+  .col:hover { background: var(--accent-soft); }
+  .col .val { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 12px; font-weight: 700;
+    font-variant-numeric: tabular-nums; transition: bottom .8s cubic-bezier(.2, .8, .2, 1); }
+  .col .bar { width: min(24px, 70%); height: 0; min-height: 2px; background: var(--series-1); border-radius: 4px 4px 0 0;
+    transition: height .8s cubic-bezier(.2, .8, .2, 1); }
+  .names { display: flex; margin-top: 8px; }
+  .names a { flex: 1 1 0; min-width: 0; text-align: center; font-size: 11px; line-height: 1.25; padding: 0 2px;
+    color: var(--text-secondary); text-decoration: none; overflow-wrap: break-word; }
+  .names a:hover { color: var(--text-primary); text-decoration: underline; }
+
+  /* notes */
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+  @media (max-width: 800px) { .notes { grid-template-columns: 1fr; } }
+  .note { display: flex; gap: 12px; padding: 16px 18px; border-radius: 16px; font-size: 14px; border: 1px solid var(--border); background: var(--surface-1); }
+  .note .icon { flex: none; width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+  .note.info .icon { background: var(--accent-soft); color: var(--accent-ink); }
+  .note.data .icon { background: var(--coral-soft); color: var(--coral); }
+  .note p { margin: 0; color: var(--text-secondary); }
+  .note b { color: var(--text-primary); }
   details { margin-top: 18px; font-size: 13px; color: var(--text-secondary); }
   summary { cursor: pointer; }
-  details pre {
-    white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto;
-    background: var(--surface-2); padding: 12px; border-radius: 10px;
-  }
-  footer { text-align: center; color: var(--text-secondary); font-size: 12.5px; margin-top: 40px; }
+  details pre { white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto;
+    background: var(--surface-2); padding: 12px; border-radius: 12px; }
+  footer { text-align: center; color: var(--text-secondary); font-size: 12.5px; margin-top: 44px; }
 
-  #tip {
-    position: fixed; pointer-events: none; z-index: 9; display: none; padding: 6px 9px;
-    background: var(--text-primary); color: var(--surface-1); border-radius: 6px; font-size: 12.5px;
-  }
-  .spinner {
-    width: 16px; height: 16px; border-radius: 50%; display: inline-block; vertical-align: -3px;
-    border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite;
-  }
+  #tip { position: fixed; pointer-events: none; z-index: 9; display: none; padding: 6px 10px;
+    background: var(--text-primary); color: var(--surface-1); border-radius: 8px; font-size: 12.5px; }
+  .spinner { width: 16px; height: 16px; border-radius: 50%; display: inline-block; vertical-align: -3px;
+    border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .reveal { animation: rise .45s ease-out both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) {
     .spinner, .reveal { animation: none; }
-    .fill, .meter div, button { transition: none; }
+    .meter div, .col .bar, .col .val, button, .chip { transition: none; }
   }
 </style>
 </head>
@@ -221,7 +232,7 @@
     <p class="hint">Press Enter to analyse, Shift+Enter for a new line. Bullet, blitz and rapid games only.</p>
 
     <div class="known">
-      <span class="eyebrow">The players the model knows</span>
+      <span class="eyebrow">The players the model knows · games it learned from</span>
       <div class="players" id="players"></div>
     </div>
   </section>
@@ -235,7 +246,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let players = [];
+let players = [], trainGames = {};
 
 // Build DOM without innerHTML: names and reasons come from untrusted PGN text.
 function h(tag, props = {}, ...kids) {
@@ -245,17 +256,20 @@ function h(tag, props = {}, ...kids) {
   return el;
 }
 const pct = (p) => (p * 100 >= 10 ? (p * 100).toFixed(0) : (p * 100).toFixed(1)) + "%";
+const count = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n));
 const profile = (name) => `https://www.chess.com/member/${encodeURIComponent(name)}`;
 const avatar = (name) => h("span", { class: "avatar", ariaHidden: "true", textContent: name[0].toUpperCase() });
 const link = (name, props = {}, ...kids) =>
   h("a", { href: profile(name), target: "_blank", rel: "noopener", ...props }, ...kids);
 const confidence = (p) => (p >= 0.6 ? "fairly confident" : p >= 0.35 ? "leaning this way" : "unsure, low confidence");
 
-function showPlayers(list) {
+function showPlayers(list, games = {}) {
   players = list;
+  trainGames = games;
   $("players").replaceChildren(...players.map((p) =>
-    link(p, { class: "chip", title: `Open ${p}'s chess.com profile` },
-      avatar(p), p, h("span", { class: "arrow", textContent: "↗" }))));
+    link(p, { class: "chip", title: `Open ${p}'s chess.com profile` + (games[p] ? ` · learned from ${games[p]} games` : "") },
+      avatar(p), p, games[p] ? h("small", { textContent: count(games[p]) }) : null,
+      h("span", { class: "arrow", textContent: "↗" }))));
 }
 
 /* ---------- two ways to run ----------
@@ -268,13 +282,15 @@ async function init() {
   try {
     const r = await fetch("api/players");
     if (!r.ok) throw new Error();
-    showPlayers((await r.json()).players);
+    const d = await r.json();
+    showPlayers(d.players, d.train_games);
   } catch {
     mode = "browser";
     $("user").hidden = false;
     $("footer").textContent = "Everything runs in your browser. The game is fetched from chess.com's public API.";
     modelText = await (await fetch("chess_style_ai/web/model.json")).text();
-    showPlayers(JSON.parse(modelText).classes);
+    const model = JSON.parse(modelText);
+    showPlayers(model.classes, model.prepare_meta.train_games || {});
     loadPython();  // warm up in the background
   }
 }
@@ -369,53 +385,78 @@ async function predictOnServer(input) {
   return data;
 }
 
+/* ---------- results ---------- */
+
+// Axis top for the "other players" chart: the next 10% step above the largest bar (at least 10%),
+// with round tick steps (5%, 10% or 25%).
+const niceMax = (p) => Math.max(0.1, Math.ceil(p * 10 - 1e-9) / 10);
+const tickStep = (top) => (top <= 0.2 ? 0.05 : top <= 0.5 ? 0.1 : 0.25);
+// Let long names wrap between their parts (Sara|Nova|Queen, El7g_|Tyson), not mid-word.
+const wrapName = (name) => name.split(/(?<=_)|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [h("wbr"), part] : [part]));
+
+function columnChart(rows) {
+  const top = niceMax(Math.max(...rows.map(([, p]) => p)));
+  const step = tickStep(top);
+  const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
+  const yAxis = h("div", { class: "y-axis", ariaHidden: "true" },
+    ticks.map((t) => h("span", { style: `bottom:${(t / top) * 100}%`, textContent: Math.round(t * 100) + "%" })));
+  const grid = ticks.map((t, i) => h("div", { class: "gridline" + (i === 0 ? " base" : ""), style: `bottom:${(t / top) * 100}%` }));
+  const cols = rows.map(([name, p], i) => {
+    const bar = h("div", { class: "bar grow-h" });
+    bar.dataset.h = (p / top) * 100;
+    const col = link(name, { class: "col", ariaLabel: `${name} ${pct(p)}` }, h("span", { class: "val", textContent: pct(p) }), bar);
+    col.dataset.tip = `${name}: ${(p * 100).toFixed(1)}% · rank ${i + 2} · learned from ${trainGames[name] ?? "?"} games · click for profile`;
+    return col;
+  });
+  const names = h("div", { class: "names" }, rows.map(([name]) => link(name, { title: name }, wrapName(name))));
+  return h("div", { class: "chart" }, yAxis,
+    h("div", { class: "plot" }, h("div", { class: "cols" }, h("div", {}, grid), cols), names));
+}
+
 function sideCard(side, pgnName) {
   const color = side.side;
   const label = h("div", { class: "side-label" }, h("span", { class: `piece ${color}` }), `${color} side`);
   if (side.error) {
     return h("div", { class: "side" }, h("div", { class: "verdict" }, label,
-      h("p", { class: "think", textContent: `Can't judge this side: ${side.error}.` })));
+      h("p", { class: "think", textContent: `Can't judge this side: ${side.error}.` })), h("div"));
   }
-
   const [best, bestP] = side.top[0];
   const sameAsPgn = (pgnName || "").toLowerCase() === best.toLowerCase();
   const pgnIsKnown = players.some((p) => p.toLowerCase() === (pgnName || "").toLowerCase());
+  const meter = h("div", { class: "grow-w" });
+  meter.dataset.w = bestP * 100;
   const verdict = h("div", { class: "verdict" }, label,
     h("p", { class: "think", textContent: "I think this side was played by" }),
-    h("div", { class: "winner" }, avatar(best), link(best, { textContent: best, title: "Open chess.com profile" }),
-      h("div", { class: "big-pct" }, h("b", { textContent: pct(bestP) }), h("span", { textContent: confidence(bestP) }))),
-    h("div", { class: "meter" }, h("div", { class: "grow" })),
+    h("div", { class: "winner" }, avatar(best), link(best, { textContent: best, title: "Open chess.com profile" })),
+    h("div", { class: "big-pct" }, h("b", { textContent: pct(bestP) }), h("span", { textContent: confidence(bestP) })),
+    h("div", { class: "meter" }, meter),
     h("div", { class: "facts", textContent: `${side.moves_analysed} moves analysed · ${side.time_class}` }),
     sameAsPgn ? h("span", { class: "tag", textContent: "✓ same as the name in the PGN" })
-      : pgnIsKnown ? h("span", { class: "tag", textContent: `The PGN says ${pgnName}` }) : null);
-  verdict.querySelector(".grow").dataset.w = bestP * 100;
-
-  const rows = side.top.slice(1).map(([name, p], i) => {
-    const row = link(name, { class: "bar-row" },
-      h("span", { class: "name", textContent: name }),
-      h("div", { class: "track" }, h("div", { class: "fill grow" })),
-      h("span", { class: "pct", textContent: pct(p) }));
-    row.querySelector(".grow").dataset.w = p * 100;
-    row.dataset.tip = `${name}: ${(p * 100).toFixed(1)}% · rank ${i + 2} of ${side.top.length} · click for profile`;
-    return row;
-  });
+      : pgnIsKnown ? h("span", { class: "tag", textContent: `The PGN says ${pgnName}` }) : null,
+    h("div", { class: "why" }, h("span", { class: "eyebrow", textContent: `Why ${best}?` }),
+      side.reasons.length
+        ? h("ul", { class: "reasons" }, side.reasons.map((r) => h("li", { textContent: r })))
+        : h("p", { class: "reasons", textContent: "No single habit stands out; the guess comes from many small signals." })));
   const others = h("div", { class: "others" },
-    h("span", { class: "eyebrow", textContent: "The other players" }), h("div", { class: "bars" }, rows));
-
-  const why = h("div", { class: "why" }, h("span", { class: "eyebrow", textContent: `Why ${best}?` }),
-    side.reasons.length
-      ? h("ul", { class: "reasons" }, side.reasons.map((r) => h("li", { textContent: r })))
-      : h("p", { class: "reasons", textContent: "No single habit stands out; the guess comes from many small signals." }));
-  return h("div", { class: "side" }, verdict, others, why);
+    h("span", { class: "eyebrow", textContent: "The other players" }), columnChart(side.top.slice(1)));
+  return h("div", { class: "side" }, verdict, others);
 }
 
-function disclaimer() {
-  return h("div", { class: "disclaimer" }, h("span", { class: "icon", ariaHidden: "true", textContent: "i" }),
-    h("p", {}, h("b", { textContent: `The model can only choose from the ${players.length} players listed above, ` }),
-      "so it always names one of them, even when the game was played by someone else. " +
-      "It can also make mistakes: some players have only a few games in the data, " +
-      "and games without clock times or with very few moves give it less to go on. " +
+function notes() {
+  const most = Math.max(...Object.values(trainGames), 0);
+  const few = players.filter((p) => trainGames[p] && trainGames[p] < most / 4).sort((a, b) => trainGames[a] - trainGames[b]);
+  const info = h("div", { class: "note info" }, h("span", { class: "icon", ariaHidden: "true", textContent: "i" }),
+    h("p", {}, h("b", { textContent: `It only chooses from these ${players.length} players. ` }),
+      "So it always names one of them, even when someone else played the game, and it can make mistakes: " +
+      "games without clock times or with very few moves give it less to go on. " +
       "Treat the percentages as the model's confidence, not as proof."));
+  if (!few.length) return h("div", { class: "notes" }, info);
+  const list = few.map((p) => `${p} (${trainGames[p].toLocaleString("en")} games)`).join(", ");
+  const data = h("div", { class: "note data" }, h("span", { class: "icon", ariaHidden: "true", textContent: "!" }),
+    h("p", {}, h("b", { textContent: "Some players are rarely chosen. " }),
+      `The model learned from far fewer games of ${list} than of the others (up to ${most.toLocaleString("en")}), ` +
+      "so it knows their style less well and seldom names them, even in their own games."));
+  return h("div", { class: "notes" }, info, data);
 }
 
 function render(data) {
@@ -426,14 +467,18 @@ function render(data) {
       h("div", { class: "game-head" },
         h("h2", { textContent: `${hd.White} vs ${hd.Black}` }),
         h("span", { class: "meta", textContent: `${hd.Date} · from ${data.source}` })),
-      h("div", { class: "sides" }, g.sides.map((s) => sideCard(s, s.side === "white" ? hd.White : hd.Black))));
+      g.sides.map((s) => sideCard(s, s.side === "white" ? hd.White : hd.Black)));
   });
-  const pgn = h("details", {}, h("summary", { textContent: "Show the PGN that was analysed" }),
-    h("pre", { textContent: data.pgn }));
-  $("out").replaceChildren(...cards, disclaimer(), pgn);
+  const pgn = h("details", {}, h("summary", { textContent: "Show the PGN that was analysed" }), h("pre", { textContent: data.pgn }));
+  $("out").replaceChildren(...cards, notes(), pgn);
   // grow the bars from zero once they are on screen
-  requestAnimationFrame(() => requestAnimationFrame(() =>
-    document.querySelectorAll(".grow").forEach((el) => (el.style.width = el.dataset.w + "%"))));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll(".grow-w").forEach((el) => (el.style.width = el.dataset.w + "%"));
+    document.querySelectorAll(".grow-h").forEach((el) => {
+      el.style.height = el.dataset.h + "%";
+      el.previousSibling.style.bottom = `calc(${el.dataset.h}% + 4px)`;  // value label rides on the bar
+    });
+  }));
   $("out").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
@@ -462,12 +507,12 @@ $("input").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) analyse(e);
 });
 
-// Hover tooltip for every bar row (hit target = the whole row).
+// Hover tooltip for every column (hit target = the whole column slot).
 const tip = $("tip");
 document.addEventListener("mousemove", (e) => {
-  const row = e.target.closest?.(".bar-row");
-  if (!row) return (tip.style.display = "none");
-  tip.textContent = row.dataset.tip;
+  const col = e.target.closest?.(".col");
+  if (!col) return (tip.style.display = "none");
+  tip.textContent = col.dataset.tip;
   tip.style.display = "block";
   tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px";
   tip.style.top = e.clientY + 14 + "px";
